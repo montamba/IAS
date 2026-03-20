@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — SecureShop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="auth-wrapper user-auth">
+    <div class="auth-card user" style="max-width:460px">
+      <div class="auth-logo">🛒</div>
+      <h1>Create Account</h1>
+      <p class="auth-subtitle">Join SecureShop today</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('user_register') }}" autocomplete="off"
+            onsubmit="return validateForm()">
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" class="form-control user"
+                 maxlength="255" placeholder="Juan dela Cruz">
+        </div>
+
+        <div class="form-group">
+          <label>Username *</label>
+          <input type="text" name="username" class="form-control user"
+                 required maxlength="100" placeholder="juandc"
+                 pattern="[A-Za-z0-9_\-]+"
+                 title="Letters, numbers, underscore and dash only">
+        </div>
+
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" name="email" class="form-control user"
+                 required maxlength="255" placeholder="juan@example.com">
+        </div>
+
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" name="password" id="reg_password" class="form-control user"
+                 required maxlength="128" placeholder="Min 8 chars, letters + numbers"
+                 oninput="checkStrength(this.value)">
+          <div style="margin-top:.4rem;height:4px;border-radius:2px;background:#eee;overflow:hidden">
+            <div id="strength-fill" style="height:100%;width:0%;transition:width .3s,background .3s"></div>
+          </div>
+          <p class="form-hint">🔒 Min 8 characters · letters and at least one number</p>
+        </div>
+
+        <div class="form-group">
+          <label>Confirm Password *</label>
+          <input type="password" name="confirm_password" id="reg_confirm" class="form-control user"
+                 required maxlength="128" placeholder="Repeat your password">
+          <p id="pw-hint" class="form-hint"></p>
+        </div>
+
+        <button type="submit" class="btn btn-success btn-block" style="margin-top:.75rem">
+          ✅ Create Account
+        </button>
+      </form>
+
+      <div class="auth-links user" style="margin-top:1.25rem">
+        Already have an account? <a href="{{ url_for('user_login') }}">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function checkStrength(pw) {
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[a-z]/.test(pw)) score++;
+    if (/\d/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    const colours = ['#eee','#ef5350','#ff7043','#ffa726','#29b6f6','#66bb6a'];
+    const fill = document.getElementById('strength-fill');
+    fill.style.width      = (score * 20) + '%';
+    fill.style.background = colours[score] || '#eee';
+  }
+  document.getElementById('reg_confirm').addEventListener('input', function() {
+    const hint = document.getElementById('pw-hint');
+    if (!this.value) { hint.textContent = ''; return; }
+    if (this.value === document.getElementById('reg_password').value) {
+      hint.textContent = '✓ Passwords match'; hint.style.color = '#388e3c';
+    } else {
+      hint.textContent = '✗ Does not match'; hint.style.color = '#d32f2f';
+    }
+  });
+  function validateForm() {
+    const pw  = document.getElementById('reg_password').value;
+    const cpw = document.getElementById('reg_confirm').value;
+    if (pw !== cpw)           { alert('Passwords do not match.');                    return false; }
+    if (pw.length < 8)        { alert('Password must be at least 8 characters.');    return false; }
+    if (!/[A-Za-z]/.test(pw)) { alert('Password must contain letters.');             return false; }
+    if (!/\d/.test(pw))       { alert('Password must contain at least one number.'); return false; }
+    return true;
+  }
+</script>
+</body>
+</html>

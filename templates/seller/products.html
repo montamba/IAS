@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Products — SecureShop Seller</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar seller-nav">
+  <a class="navbar-brand" href="{{ url_for('seller_products') }}">
+    <span>🏷️</span> SecureShop Seller
+  </a>
+  <ul class="navbar-links">
+    <li><a href="{{ url_for('seller_products') }}" class="active">📦 My Products</a></li>
+    <li>
+      <span style="color:rgba(255,255,255,.6);font-size:.85rem">
+        Hi, {{ session.get('seller_username', '') }}
+      </span>
+    </li>
+    <li><a href="{{ url_for('seller_logout') }}" class="logout-link">⎋ Logout</a></li>
+  </ul>
+</nav>
+
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<div class="main-content">
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" style="color:#e65100">{{ products | length }}</div>
+      <div class="stat-label">My Products</div>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <h2 style="color:#e65100">📦 My Products</h2>
+    <button class="btn btn-seller" onclick="openModal('createModal')">＋ Add Product</button>
+  </div>
+
+  <div class="card">
+    {% if products %}
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Price</th>
+            <th>Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          <tr>
+            <td class="text-muted text-small">{{ p.id }}</td>
+            <td><strong>{{ p.name }}</strong></td>
+            <td class="text-small text-muted"
+                style="max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
+              {{ p.description or '—' }}
+            </td>
+            <td><strong>₱{{ "%.2f" | format(p.price) }}</strong></td>
+            <td class="text-small text-muted">
+              {{ p.updated_at.strftime('%b %d, %Y') if p.updated_at else '—' }}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-warning btn-sm"
+                  onclick="openEdit(
+                    {{ p.id }},
+                    '{{ p.name | e }}',
+                    '{{ p.description | e }}',
+                    {{ p.price }}
+                  )">✏️ Edit</button>
+                <form method="POST"
+                      action="{{ url_for('seller_delete_product', pid=p.id) }}"
+                      onsubmit="return confirm('Delete \'{{ p.name | e }}\'?')">
+                  <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">📦</div>
+      <p>No products yet. Add your first one!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('createModal')">✕</button>
+    <h3 style="color:#e65100">➕ Add New Product</h3>
+    <form method="POST" action="{{ url_for('seller_create_product') }}">
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input type="text" name="name" class="form-control seller"
+               required maxlength="255" placeholder="e.g. Handmade Bag">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" class="form-control seller"
+                  rows="3" maxlength="1000"
+                  placeholder="Describe your product…" style="resize:vertical"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Price (₱) *</label>
+        <input type="number" name="price" class="form-control seller"
+               required min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary"
+                onclick="closeModal('createModal')">Cancel</button>
+        <button type="submit" class="btn btn-seller">Create Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+    <h3 style="color:#e65100">✏️ Edit Product</h3>
+    <form method="POST" id="editForm">
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input type="text" name="name" id="ep_name" class="form-control seller"
+               required maxlength="255">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" id="ep_desc" class="form-control seller"
+                  rows="3" maxlength="1000" style="resize:vertical"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Price (₱) *</label>
+        <input type="number" name="price" id="ep_price" class="form-control seller"
+               required min="0" step="0.01">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary"
+                onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-warning">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openEdit(id, name, desc, price) {
+    document.getElementById('editForm').action = '/seller/products/update/' + id;
+    document.getElementById('ep_name').value  = name;
+    document.getElementById('ep_desc').value  = desc;
+    document.getElementById('ep_price').value = price;
+    openModal('editModal');
+  }
+
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+  });
+</script>
+</body>
+</html>

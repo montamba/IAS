@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management — Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="{{ url_for('admin_users') }}">
+    <span>🛡️</span> SecureShop Admin
+  </a>
+  <ul class="navbar-links">
+    <li><a href="{{ url_for('admin_users') }}" class="active">👥 Users</a></li>
+    <li><a href="{{ url_for('admin_products') }}">📦 Products</a></li>
+    <li><a href="{{ url_for('admin_logout') }}" class="logout-link">⎋ Logout</a></li>
+  </ul>
+</nav>
+
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<div class="main-content">
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value">{{ users | length }}</div>
+      <div class="stat-label">Total Users</div>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <h2>👥 User Management</h2>
+    <button class="btn btn-primary" onclick="openModal('createModal')">＋ Add User</button>
+  </div>
+
+  <div class="card">
+    {% if users %}
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Full Name</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="text-muted text-small">{{ u.id }}</td>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.full_name or '—' }}</td>
+            <td class="text-small text-muted">
+              {{ u.created_at.strftime('%b %d, %Y') if u.created_at else '—' }}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-warning btn-sm"
+                  onclick="openEdit(
+                    {{ u.id }},
+                    '{{ u.username | e }}',
+                    '{{ u.email | e }}',
+                    '{{ u.full_name | e }}'
+                  )">✏️ Edit</button>
+                <form method="POST"
+                      action="{{ url_for('admin_delete_user', uid=u.id) }}"
+                      onsubmit="return confirm('Delete user \'{{ u.username | e }}\'?')">
+                  <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">👤</div>
+      <p>No users found. Create the first one!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('createModal')">✕</button>
+    <h3>➕ Create New User</h3>
+    <form method="POST" action="{{ url_for('admin_create_user') }}" autocomplete="off">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="full_name" class="form-control"
+               maxlength="255" placeholder="Juan dela Cruz">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Username *</label>
+          <input type="text" name="username" class="form-control"
+                 required maxlength="100" placeholder="juandc">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" name="email" class="form-control"
+                 required maxlength="255" placeholder="juan@example.com">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password *</label>
+        <input type="password" name="password" class="form-control"
+               required maxlength="128" placeholder="Min 8 chars, letters + numbers">
+        <p class="form-hint">🔒 Min 8 characters · letters and at least one number</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary"
+                onclick="closeModal('createModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+    <h3>✏️ Edit User</h3>
+    <form method="POST" id="editForm" autocomplete="off">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="full_name" id="eu_fullname" class="form-control" maxlength="255">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Username *</label>
+          <input type="text" name="username" id="eu_username" class="form-control"
+                 required maxlength="100">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" name="email" id="eu_email" class="form-control"
+                 required maxlength="255">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>New Password <span class="text-muted">(leave blank to keep current)</span></label>
+        <input type="password" name="password" class="form-control"
+               maxlength="128" placeholder="Leave blank to keep unchanged">
+        <p class="form-hint">🔒 Min 8 characters · letters and at least one number</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary"
+                onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-warning">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openEdit(id, username, email, fullname) {
+    document.getElementById('editForm').action = '/admin/users/update/' + id;
+    document.getElementById('eu_username').value = username;
+    document.getElementById('eu_email').value    = email;
+    document.getElementById('eu_fullname').value = fullname;
+    openModal('editModal');
+  }
+
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+  });
+</script>
+</body>
+</html>

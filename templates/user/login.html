@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — SecureShop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="auth-wrapper user-auth">
+    <div class="auth-card user">
+      <div class="auth-logo">🛒</div>
+      <h1>Welcome Back</h1>
+      <p class="auth-subtitle">Sign in to your SecureShop account</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('user_login') }}" autocomplete="off">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control user"
+                 placeholder="you@example.com" required autofocus maxlength="255">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control user"
+                 placeholder="Your password" required maxlength="128">
+        </div>
+
+        <button type="submit" class="btn btn-success btn-block" style="margin-top:.75rem">
+          🔑 Sign In
+        </button>
+      </form>
+
+      <div class="auth-links user" style="margin-top:1.25rem">
+        Don't have an account?
+        <a href="{{ url_for('user_register') }}">Create one</a>
+      </div>
+      <div class="auth-links" style="margin-top:.5rem">
+        <a href="{{ url_for('admin_login') }}" class="text-muted text-small">Admin login →</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

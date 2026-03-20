@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — SecureShop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar user-nav">
+  <a class="navbar-brand" href="{{ url_for('user_products') }}">
+    <span>🛒</span> SecureShop
+  </a>
+  <ul class="navbar-links">
+    <li><a href="{{ url_for('user_products') }}">🏪 Shop</a></li>
+    <li><a href="{{ url_for('user_profile') }}" class="active">👤 Profile</a></li>
+    <li>
+      <span style="color:rgba(255,255,255,.6);font-size:.85rem">
+        Hi, {{ session.get('user_username', '') }}
+      </span>
+    </li>
+    <li><a href="{{ url_for('user_logout') }}" class="logout-link">⎋ Logout</a></li>
+  </ul>
+</nav>
+
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<div class="main-content">
+  <div class="page-header">
+    <h2 class="user">👤 My Profile</h2>
+  </div>
+
+  {% if user %}
+  <div class="profile-grid">
+
+    <!-- Sidebar -->
+    <div>
+      <div class="profile-sidebar">
+        <div class="profile-avatar">
+          {{ user.full_name[0].upper() if user.full_name else user.username[0].upper() }}
+        </div>
+        <div class="profile-name">{{ user.full_name or user.username }}</div>
+        <div class="profile-email">{{ user.email }}</div>
+        <div class="profile-joined">
+          Member since {{ user.created_at.strftime('%B %Y') if user.created_at else '—' }}
+        </div>
+      </div>
+
+      <div class="danger-zone" style="margin-top:1rem">
+        <h4>⚠️ Danger Zone</h4>
+        <p>Permanently delete your account. This action cannot be undone.</p>
+        <button class="btn btn-danger btn-sm" onclick="openModal('deleteModal')">
+          🗑 Delete My Account
+        </button>
+      </div>
+    </div>
+
+    <!-- Edit form -->
+    <div class="card">
+      <h3 style="margin-bottom:1.5rem;color:#1b5e20;font-size:1.1rem">✏️ Edit Profile</h3>
+
+      <form method="POST" action="{{ url_for('user_update_profile') }}"
+            autocomplete="off" onsubmit="return validateForm()">
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" class="form-control user"
+                 maxlength="255" value="{{ user.full_name or '' }}"
+                 placeholder="Juan dela Cruz">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username *</label>
+            <input type="text" name="username" class="form-control user"
+                   required maxlength="100" value="{{ user.username }}"
+                   pattern="[A-Za-z0-9_\-]+"
+                   title="Letters, numbers, underscore and dash only">
+          </div>
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" name="email" class="form-control user"
+                   required maxlength="255" value="{{ user.email }}">
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <p style="font-size:.85rem;color:#888;margin-bottom:1rem">
+          🔒 Change password — leave blank to keep current
+        </p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="password" id="prof_pw"
+                   class="form-control user" maxlength="128"
+                   placeholder="Min 8 chars, letters + numbers"
+                   oninput="checkStrength(this.value)">
+            <div style="margin-top:.4rem;height:4px;border-radius:2px;background:#eee;overflow:hidden">
+              <div id="strength-fill" style="height:100%;width:0%;transition:width .3s,background .3s"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" name="confirm_password" id="prof_confirm"
+                   class="form-control user" maxlength="128"
+                   placeholder="Repeat new password">
+            <p id="pw-hint" class="form-hint mt-1"></p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:.5rem">
+          <a href="{{ url_for('user_products') }}" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-success">💾 Save Changes</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="icon">❌</div>
+      <p>Could not load profile. Please try again.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    <h3 style="color:#c62828">⚠️ Delete Account</h3>
+    <p style="color:#555;margin-bottom:1.5rem;font-size:.9rem">
+      Are you sure? All your data will be permanently removed and
+      <strong>cannot be recovered</strong>.
+    </p>
+    <form method="POST" action="{{ url_for('user_delete_account') }}">
+      <div class="modal-footer" style="padding-top:0;border:none;justify-content:space-between">
+        <button type="button" class="btn btn-secondary"
+                onclick="closeModal('deleteModal')">Cancel</button>
+        <button type="submit" class="btn btn-danger">🗑 Yes, Delete My Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+  });
+  function checkStrength(pw) {
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[a-z]/.test(pw)) score++;
+    if (/\d/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    const colours = ['#eee','#ef5350','#ff7043','#ffa726','#29b6f6','#66bb6a'];
+    const fill = document.getElementById('strength-fill');
+    fill.style.width = (score * 20) + '%';
+    fill.style.background = colours[score] || '#eee';
+  }
+  document.getElementById('prof_confirm').addEventListener('input', function() {
+    const hint = document.getElementById('pw-hint');
+    if (!this.value) { hint.textContent = ''; return; }
+    if (this.value === document.getElementById('prof_pw').value) {
+      hint.textContent = '✓ Passwords match'; hint.style.color = '#388e3c';
+    } else {
+      hint.textContent = '✗ Does not match'; hint.style.color = '#d32f2f';
+    }
+  });
+  function validateForm() {
+    const pw  = document.getElementById('prof_pw').value;
+    const cpw = document.getElementById('prof_confirm').value;
+    if (!pw) return true;
+    if (pw !== cpw)           { alert('Passwords do not match.');                    return false; }
+    if (pw.length < 8)        { alert('Password must be at least 8 characters.');    return false; }
+    if (!/[A-Za-z]/.test(pw)) { alert('Password must contain letters.');             return false; }
+    if (!/\d/.test(pw))       { alert('Password must contain at least one number.'); return false; }
+    return true;
+  }
+</script>
+</body>
+</html>
